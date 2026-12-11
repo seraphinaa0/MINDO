@@ -11,6 +11,12 @@ npm run dev
 
 Open http://localhost:5173. `npm run build` checks TypeScript and creates the production bundle in `dist/`.
 
+## Deploy on Vercel
+
+Import this GitHub repository into Vercel. The included `vercel.json` configures the Vite framework, `npm ci`, `npm run build`, and `dist` as the output directory. No environment variables are required for the built-in demo and offline guidance. Vercel will create deployments for new commits pushed to the connected branch.
+
+Do not set `VITE_OPENAI_API_KEY` to a private key in Vercel: Vite embeds `VITE_` variables in browser code, where visitors can inspect them. Use a server-side API proxy before enabling a private provider key in a public deployment.
+
 ## AI configuration
 
 Copy `.env.example` to `.env.local`, fill in the optional key, and restart Vite. Or enter an OpenAI-compatible endpoint, model and key in **Cài đặt**. Keys entered in settings remain in memory for the session; endpoint and model preferences are saved locally. With no key, an unsuccessful request, or a 15-second timeout, built-in Vietnamese learning guidance takes over. The UI identifies offline mode. Live AI receives only the selected text (up to 2,000 characters) and its adjacent paragraph (up to 4,000 characters).
