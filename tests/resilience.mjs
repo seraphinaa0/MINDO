@@ -1,0 +1,17 @@
+import { chromium, expect } from '@playwright/test';
+const browser=await chromium.launch({channel:'msedge',headless:true});const page=await browser.newPage({viewport:{width:1440,height:1000}});await page.goto('http://localhost:5173');
+let payload;
+await page.route('https://ai-test.invalid/v1/chat/completions',route=>{payload=route.request().postDataJSON();return route.fulfill({json:{choices:[{message:{content:'Giải thích riêng cho đoạn được chọn.'}}]}});});
+const response=await page.evaluate(async()=>{const {askAI}=await import('/src/services/aiService.ts');return askAI('Lưu số','Một đoạn văn liền kề.','Tra cứu thuật ngữ',{key:'test',baseUrl:'https://ai-test.invalid/v1',model:'test-model'});});
+expect(response.mock).toBe(false);expect(payload.messages[1].content).toContain('Lưu số');expect(payload.messages[1].content).not.toContain('32 trang');
+await page.unroute('https://ai-test.invalid/v1/chat/completions');await page.route('https://ai-test.invalid/v1/chat/completions',r=>r.abort());
+const fallback=await page.evaluate(async()=>{const {askAI}=await import('/src/services/aiService.ts');return askAI('Định luật Ampère','Dòng điện không đổi.','Giải thích đơn giản',{key:'test',baseUrl:'https://ai-test.invalid/v1',model:'test'});});
+expect(fallback.mock).toBe(true);expect(fallback.text).toContain('Ampère');expect(fallback.text).not.toContain('Faraday');
+await page.getByRole('button',{name:'Tiếp tục đọc',exact:true}).click();
+await page.locator('.article-body p').first().evaluate(el=>{const range=document.createRange();range.selectNodeContents(el);const selection=window.getSelection();selection.removeAllRanges();selection.addRange(range);el.dispatchEvent(new MouseEvent('mouseup',{bubbles:true}));});
+await expect(page.locator('.selection-toolbar')).toBeVisible();await expect(page.locator('.selection-toolbar>button')).toHaveCount(8);
+await page.getByRole('button',{name:'Đánh dấu & lưu',exact:true}).click();await expect(page.locator('.has-highlight')).toHaveCount(1);
+await page.locator('.nav-item').filter({hasText:'Luyện tập chủ động'}).click();await page.getByRole('button',{name:'Trắc nghiệm',exact:true}).click();await page.getByRole('button',{name:'B Giảm 2 lần',exact:true}).click();await page.getByRole('button',{name:'Xem lại đoạn tài liệu liên quan',exact:true}).click();await expect(page.locator('.source-paragraph')).toBeVisible();
+await page.locator('.nav-item').filter({hasText:'Cấu trúc tài liệu'}).click();await page.getByRole('button',{name:'Gộp với phần tiếp theo',exact:true}).click();await expect(page.locator('.structure-card')).toHaveCount(3);
+await page.locator('.nav-item').filter({hasText:'Trang chủ'}).click();await page.getByRole('button',{name:'Cài đặt',exact:true}).click();await page.getByLabel('Khóa API').fill('session-secret');await page.getByRole('button',{name:'Lưu cài đặt',exact:true}).click();expect(await page.evaluate(()=>localStorage.getItem('mindo-ai'))).not.toContain('session-secret');
+console.log('PASS: contextual selection toolbar, persistent highlighting, paragraph source jump, section merging, live API payload, network fallback, session-only API key.');await browser.close();
